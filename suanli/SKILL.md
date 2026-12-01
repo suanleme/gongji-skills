@@ -54,6 +54,7 @@ node <skill目录>/scripts/call.mjs [--encrypt] [--env-file <path>] [--timeout <
   - 资源列表 `task_type` 枚举漏写了 `Job` 与 `ImagePreHeat`。
   - 弹性服务部署新旧接口并存且未标弃用：列表/详情/创建/修改**优先用标题含「新版」的接口**，暂停/恢复/删除/改节点数沿用同组控制接口。
   - Job 任务队列 `group_timeout_sec` 文档误标为「分钟」，实际单位为**秒**（`null` 表示不限）。
+- **区域展示**：向用户展示区域时默认只显示**中文名**（`region_name` / `region.name`），字段缺失时才回退英文代码（`region` / `region.tag`）；调用接口筛选或提交时再由内部自动映射对应英文代码/原值（勿直接把内部英文代码当作面向用户的默认展示）。
 - **硬性禁令**：严禁编造 `task_id`/`storage_id`/`device_id`；严禁回显或写日志记录私钥、S3 AK/SK、私有镜像密码；整体覆盖更新接口（新版部署修改、Job 队列更新）严禁局部提交；`Deployment` 对外统一称「**弹性服务部署**」。
 
 ## 5. 业务域路由（按需加载）
