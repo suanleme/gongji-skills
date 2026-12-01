@@ -16,20 +16,19 @@
 ## 核心生命周期与状态机
 
 ```text
-校验连接（加密）→ 创建配置（加密）→ Unactivated（未激活）
+校验连接（加密）→ 创建配置（加密）→ Unactivated（未加速）
                                         ↓ 激活并选择加速区域
-                                      Activate（加速中 / 部分区域回源中 Syncing）
+                                      Activate（加速中）/ Syncing（回源中）
                                         ↓ 预热导入数据 / 清理已导入元数据缓存
                                         ↓ 释放（先确认无任务挂载）
-                                      Unactivated
+                                      Unactivated（未加速）
                                         ↓ 删除配置（不可恢复）
                                        已删除
 ```
 
-- **三种运行态识别**：
-  - `Unactivated`：未激活（未开通底层加速存储卷）。
-  - `Activate` 且 `activate_regions` 非空：加速中（仅 `activate_regions` 内的区域可加速，其余配置区域仍在回源）。
-  - `Activate` 且 `activate_regions` 为空（或区域处于 `Create` / 进度 `< 100`）：回源/开通中（`Syncing`）。
+- **前端状态中文映射**：
+  - 对象存储状态：`Unactivated` → **未加速**；`Activate` 且 `activate_regions` 非空 → **加速中**（仅 `activate_regions` 内区域可加速，其余配置区域仍在回源）；`Syncing`（或 `Activate` 但 `activate_regions` 为空 / 区域处于 `Create` / 进度 `< 100`）→ **回源中**。
+  - 加速区域状态：`Activate` / `active` → **正常**，`Syncing` / `syncing` → **回源中**。
 
 ---
 

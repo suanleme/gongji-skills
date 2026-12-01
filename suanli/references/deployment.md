@@ -20,13 +20,14 @@
 ```text
 创建 → Pending（等待中）→ Running（运行中）
                             ↓ 暂停（释放算力资源，可恢复）
-                          Paused（已暂停）
+                          Paused（已停止，可恢复）
                             ↓ 恢复
-                          Running
+                          Running（运行中）
                             ↓ 删除（永久终止，不可恢复）
-                           End（已删除）
+                           End（已取消）
 ```
 
+- **前端状态文案对齐**：`Pending` 展示为「**等待中**」，`Running` 展示为「**运行中**」，`Paused` 展示为「**已停止（可恢复）**」（控制台标签为「停止/已停止」），`End` 展示为「**已取消**」；节点状态 `initializing` **初始化中** / `running` **运行中** / `success` **执行成功** / `failed` **执行失败** / `stopped` **已停止**。
 - **暂停**：仅 `Running` 有效，临时停止并释放资源，可随时恢复。
 - **恢复**：仅 `Paused` 有效。
 - **删除**：`Pending` / `Running` / `Paused` 均可调用，**永久删除不可恢复**。
@@ -46,11 +47,16 @@
    - **共享存储**：`share_storage_config`，**禁止挂载到 `/` 或 `/root`**。
    - **集群存储（NAS）**：`nas_storage_config`，卷状态必须为 `Active` 且**地域须与所选算力区域一致**；需创建或扩容卷时参考 [`nas-storage.md`](nas-storage.md)。
    - **原生挂载红线**：任务读写 NAS 必须使用平台原生 NAS 挂载配置，严禁为绕过原生挂载而自动开通 SFTP/WebDAV 或改造业务代码。
-4. **私有镜像凭据**：新版接口使用 `repository_account`（旧版为 `repository_username` / `repository_password`）；凭据仅用于创建/更新，不回显、不写日志。
-5. **修改任务（整体覆盖）**：
+4. **高级配置开关中文映射（展示用中文，提交还原结构）**：
+   - **跨区域调度**：`scheduler_strategy: { mode: "Unrestricted" }`（开启）/ `null`（关闭；开启跨区域调度后不支持配置存储挂载）。
+   - **CPU 独占**：`task_qos: { class: "Guaranteed" }`（开启）/ `null`（关闭）。
+   - **负载均衡类型**（`load_balance.type`）：`RoundRobin`（**轮询**）/ `LeastConnection`（**最少连接（加权）**）。
+   - **挂载权限**（`read_only`）：`true`（**只读挂载**）/ `false` 或省略（**读写挂载**）；**优雅退出时长** `termination_grace_period_seconds` 按秒换算展示。
+5. **私有镜像凭据**：新版接口使用 `repository_account`（旧版为 `repository_username` / `repository_password`）；凭据仅用于创建/更新，不回显、不写日志。
+6. **修改任务（整体覆盖）**：
    - 修改接口是**整体覆盖更新**，不支持只传局部字段。
    - 流程必须为：先调用**新版任务详情**拉取完整配置 → 在返回结构上修改目标字段 → 将完整配置提交到**新版任务修改**接口（不要拿旧版详情去拼新版修改，也不要混用）。
-6. **节点管理**：
+7. **节点管理**：
    - 查节点日志需先从任务详情获取 `service_id`、从节点列表获取 `point_id`。
    - 删除单个节点后平台会自动重新拉起/分配新节点，执行前须向用户确认。
 

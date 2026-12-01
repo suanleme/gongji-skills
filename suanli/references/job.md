@@ -13,14 +13,15 @@
 
 ## 一、独立 Job 批处理规则
 
-### 1. 实例类型：默认 Spot（抢占式）
-- **默认使用 `Spot`**：创建前若用户未指定类型，默认选 `Spot`，并确认或估算 `estimated_exec_sec`（单元预估运行时长：**1–1440 分钟**即 60–86400 秒，略长于实际耗时、略短于超时时间）。
-- **仅在以下情况改用按需（OnDemand，`sub_type` 不传或 `null`）**：
-  - 用户明确要求按需任务；
-  - Spot 创建因资源原因失败并**征得用户同意**降级。
-- **Spot vs OnDemand 关键差异**：
-  - `Spot`：只能选择**单个资源卡组**（按区域分组）；库存 `inventory <= 0` 时仍可提交并进入排队（`schedule_status: Queued`）；不支持优雅退出时长（`termination_grace_period_seconds` 为 `null`）。
-  - `OnDemand`：`inventory <= 0` 不可选；不传 `estimated_exec_sec`；支持优雅退出时长 `0–300` 秒。
+### 1. 实例类型：默认抢占式实例（`Spot`）
+- **展示名称**：`sub_type: "Spot"` 对外统一称「**抢占式实例**」，`sub_type: null`（或不传）对外统一称「**按需实例**」。
+- **默认使用抢占式实例（`Spot`）**：创建前若用户未指定类型，默认选 `Spot`，并确认或估算 `estimated_exec_sec`（单元预估运行时长：**1–1440 分钟**即 60–86400 秒，略长于实际耗时、略短于超时时间）。
+- **仅在以下情况改用按需实例（`sub_type` 不传或 `null`）**：
+  - 用户明确要求按需实例；
+  - 抢占式实例创建因资源原因失败并**征得用户同意**降级。
+- **抢占式 vs 按需关键差异**：
+  - `Spot`（抢占式实例）：只能选择**单个资源卡组**（按区域分组）；库存 `inventory <= 0` 时仍可提交并进入排队（`schedule_status: Queued`）；不支持优雅退出时长（`termination_grace_period_seconds` 为 `null`）。
+  - `OnDemand`（按需实例）：`inventory <= 0` 不可选；不传 `estimated_exec_sec`；支持优雅退出时长 `0–300` 秒。
 
 ### 2. 创建校验与容器规则
 - **发任务前引导镜像预热**：主动询问用户是否先做镜像预热，需要时参考 [`image-preheat.md`](image-preheat.md)。
@@ -39,11 +40,15 @@
   - 严禁绕过原生 NAS 挂载去开通 SFTP/WebDAV 供 Pod 读写。
   - 使用共享盘/共享内存卷时，须先在任务级卷列表中声明，再在容器配置中引用同名卷。
 
-### 3. 状态与停止
-- 任务生命周期 `status`：`Pending` / `Running` / `Paused` / `End`。
-- Job 执行状态 `job_status.status`：`Pending` / `Manual` / `Running` / `Complete` / `Failed`。
-  - 当 `status === "End"` 且 `job_status.status === "Manual"` 时表示**手动停止**，否则表示自然结束（完成或失败）。
-- Spot 任务额外关注 `schedule_status`：`Scheduled`（已调度）/ `Queued`（排队中）。
+### 3. 配置项与状态中文映射
+- **高级配置开关（展示用中文，提交还原结构）**：
+  - **CPU 独占**：`task_qos: { class: "Guaranteed" }`（开启）/ `null`（关闭）。
+  - **节点索引（索引模式）**：`job_support.mod_param` 下 `index` vs `default`；`index_backoff_limit` 称「**单索引重试次数**」，`max_failed_index` 称「**最大失败索引**」。
+  - **挂载权限**（`read_only`）：`true`（**只读挂载**）/ `false` 或省略（**读写挂载**）。
+- **任务与节点状态中文文案**：
+  - 任务 `status`：`Pending` / `Waiting` → **等待中**；`Running` → **运行中**；`End` 且 `job_status.status === "Manual"` → **已停止**（手动停止）；其余 `End` → **已结束**（结合 `job_status.status` 细化：`Complete` **已完成** / `Failed` **执行失败**）。
+  - 节点状态：`initializing` **初始化中** / `running` **运行中** / `success` **执行成功** / `failed` **执行失败** / `stopped` **已停止**。
+  - 抢占式调度状态 `schedule_status`：`Scheduled`（**已调度**）/ `Queued`（**排队中**）。
 - **停止任务**：仅对 `Pending` / `Running` 有效，停止前须向用户确认。
 
 ---
@@ -52,11 +57,11 @@
 
 队列用于按「任务组」批量托管与限流调度大量 Job 任务。
 
-- **状态枚举**：
-  - 队列状态：`Pending`（空闲中）/ `Running`（运行中）/ `End`（已删除）。
-  - 任务组状态：`Waiting`（等待中）/ `Running`（运行中）/ `End`（已结束）。
+- **状态枚举（注意队列 `Pending` 文案）**：
+  - 队列状态：`Pending` → **空闲**（切勿译为「等待中」）/ `Running` → **运行中** / `End` → **已删除**。
+  - 任务组状态：`Waiting` → **等待中** / `Running` → **运行中** / `End` → **已结束**。
 - **更新队列（整体覆盖，严禁局部提交）**：
-  - 必须先查队列详情获取最新完整字段，修改目标项后全量提交 `queue_id`、`queue_name`、`pod_parallel_limit`、`group_timeout_sec`（单位**秒**，`null` 表示不限）。
+  - 必须先查队列详情获取最新完整字段，修改目标项后全量提交 `queue_id`、`queue_name`、`pod_parallel_limit`、`group_timeout_sec`（单位**秒**，`null` 展示为「**不限**」）。
   - 新的 `pod_parallel_limit` **不可小于**队列详情返回的 `current_max_pod_limit`。
 - **停止 / 删除队列（不可逆前置护栏）**：
   - 执行前先查队列详情确认 `group_capacity.Running`。

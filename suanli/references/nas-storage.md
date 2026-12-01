@@ -39,10 +39,11 @@
 
 ## 卷生命周期与强二次确认删卷
 
-- **卷状态操作边界**：
-  - `Active`：可扩容、改名、删除、开 SFTP、建 S3 互传、挂载到任务。
-  - `Exception`：仅可改名、删除（删除后直接 `Deleted`，无需轮询）。
-  - `Creating` / `Expanding` / `Deleting`：仅可改名，不可扩容或删除。
+- **卷状态中文展示与操作边界**：
+  - `Active`（**正常**；`instance_count > 0` 可附注「**使用中**」，`0` 附注「**未使用**」）：可扩容、改名、删除、开 SFTP、建 S3 互传、挂载到任务。
+  - `Exception`（**状态异常**）：仅可改名、删除（删除后直接 `Deleted`，无需轮询）。
+  - `Creating`（**开通中**）/ `Expanding`（**扩容中**）/ `Deleting`（**删除中**）：仅可改名，不可扩容或删除。
+  - 挂载实例 `instance_type` 中文名：`Deployment` 弹性服务部署、`Development` / `DevelopmentRBD` 云主机、`Job` Job批处理、`DistributedTraining` 分布式训练。
 - **创建前**：必先查「可创建的存储配置」，只选 `status === "Available"` 的配置（`Unavailable` 不可用），核对剩余容量。
 - **删除存储卷（不可恢复，强制两步确认）**：
   - 第一次「删这个卷」只用于锁定目标，**禁止立刻调删除接口**。
@@ -59,15 +60,19 @@
 
 ### SFTP
 - 关联卷建议为 `Active`；获取连接接口可重复调用。
-- 仅当返回 `status === "Running"` 时才有 `sftp_url`、`username`、`password`、`web_url`、`webdav_url`、`expire_at`；`Pending` 时这些字段为 `null`（正常现象，询问是否轮询）；`Exception` 时输出 `error_code` + `error_message`。
+- 状态中文映射：`Pending`（**开通中**）/ `Running`（**运行中**）/ `Exception`（**异常**）。仅 `Running` 时返回 `sftp_url`、`username`、`password`、`web_url`、`webdav_url`、`expire_at`；`Pending` 时这些字段为 `null`（正常现象，询问是否轮询）；`Exception` 时输出 `error_code` + `error_message`。
 - `Running` 时向用户展示连接信息与密码（用户需密码才能连接），但**不要写入无关日志**。
 - **关闭 SFTP** 会清除并作废当前凭证（下次重新获取会生成新凭证），关闭前须向用户确认。
 
 ### S3 互传
 - 关联卷必须为 `Active`；AccessKey / SecretKey **仅用于当次请求，平台不保存**，对话中**禁止回显完整密钥**。
 - **连接校验（建议创建前先执行）**：接口 `code === "0000"` 只表示调用成功，**必须以 `data.pass` 判断连通性**。
-- **传输方向与同名策略**：方向 `1` 为对象存储 → NAS，`2` 为 NAS → 对象存储；同名策略 `1` 强制覆盖、`2` 跳过重名（默认）、`3` 按内容哈希比较。
-- **进度展示**：展示 `status`、已传/总文件数、已传/总字节（按 1024 转 KB/MB/GB/TB）、速率 `bps`（按 1024 转 KB/s、MB/s 或 GB/s；`speed` 已废弃，`bps <= 0` 或 `total_bytes <= 0` 展示「计算中」）、未完成进度上限显示 99%、剩余时长 `remaining_seconds`（转为小时/分钟/秒）。
+- **状态与配置项中文映射（严禁直接向用户展示数字代号）**：
+  - 任务 `status`：`Pending`（**等待中**）/ `Queuing`（**排队中**）/ `Running`（**同步中**）/ `Completed`（**完成**）/ `Exception` 或 `Error`（**异常**）/ `Stopped`（**已停止**）。
+  - **传输方向 `direction`**：`1` → **S3 桶 → 本地 NAS**，`2` → **本地 NAS → S3 桶**。
+  - **同名文件处理 `overwrite_policy`**：`3` → **哈希智能处理（一致跳过，不一致覆盖）**（前端默认推荐）、`1` → **直接覆盖目标端文件**、`2` → **跳过（完整保留目标端已有文件）**。
+  - **文件后缀过滤 `ignore_patterns`**：空数组 `[]` 展示为「**全部文件（不过滤）**」。
+- **进度展示**：展示中文状态、已传/总文件数、已传/总字节（按 1024 转 KB/MB/GB/TB）、速率 `bps`（按 1024 转 KB/s、MB/s 或 GB/s；`speed` 已废弃，进行中 `bps <= 0` 或 `total_bytes <= 0` 展示「**计算中**」，已结束/缺失展示 `--`）、未完成进度上限显示 99%、剩余时长 `remaining_seconds`（转为小时/分钟/秒）。
 - **停止 / 删除 / 重试**：
   - 停止：仅 `Running` 状态有效。
   - 删除：删除任务记录前须确认，**勿与删存储卷混淆**。

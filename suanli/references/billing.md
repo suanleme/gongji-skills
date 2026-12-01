@@ -26,12 +26,13 @@
 2. **存储费用细分字段**：
    - `Juicefs`（对象存储加速）：文件系统（`juicefs_coin`）、集群缓存（`juicefs_cache_coin`）。
    - `ShareStorage`（共享存储卷）：文件系统存储（`s3_coin + juicefs_coin`）、区域缓存（`juicefs_cache_coin`）、对象存储流量费用（`flow_coin`）。
-3. **时间格式与窗口约束**：
-   - 必填 `range`（`hour` / `day` / `week` / `month`）、`start_time`、`end_time`（**RFC3339 格式带时区**，如 `2026-01-01T00:00:00+08:00`）。
+3. **时间格式、粒度与窗口约束**：
+   - 必填统计粒度 `range`（展示为 **按小时 / 按天 / 按周 / 按月**，传参 `hour` / `day` / `week` / `month`）、`start_time`、`end_time`（**RFC3339 格式带时区**，如 `2026-01-01T00:00:00+08:00`）。
+   - 用户用自然语言描述日期（「上个月」「近 7 天」「4月1日到今天」）时，由内部自动换算为带时区 RFC3339 请求接口；返回时间戳统一转为本地 `YYYY-MM-DD HH:mm:ss` 展示。
    - 本分组 5 个接口均为按量计费明细，单次最大查询窗口为 **90 个自然日**；超过时需提示用户缩小范围或分段查询。
-4. **实时消耗 vs 历史账单**：
+4. **实时消耗与全产品线中文名称映射**：
    - 算力任务按秒计费、每 5 分钟出账一次；查看**运行中任务的实时消耗**优先看任务详情中的 `billing_value`（已出账）与 `forecast_value`（本周期实时预估），查历史统计汇总再走本域账单接口。
-   - 展示 `task_type` 时的产品名映射：`Deployment` → 弹性服务部署、`Development` → 云主机、`DevelopmentRBD` → 开发机、`Job` → Job 批处理、`DistributedTraining` → 分布式训练。
+   - 产品线代号与前端展示名称严格对齐：`Deployment` / `Pod:Deployment` → **弹性服务部署**、`Development` / `Pod:Development` → **云主机**、`DevelopmentRBD` / `Pod:DevelopmentRBD` → **开发机**、`Job` / `Pod:Job` → **Job批处理**、`DistributedTraining` / `Pod:DistributedTraining` → **分布式训练**、`MaasToken` → **大模型云服务**、`Harbor` → **镜像仓库**、`Nas` → **NAS文件系统**、`ShareStorage` → **共享存储卷**、`Juicefs` → **对象存储加速**、`BareMetalFullRental` → **裸金属**（预付费）、`PrepaidDeduction` → **预留资源包**（预付费）、`SupportingResource` → **配套资源**（预付费）。
 
 ---
 
