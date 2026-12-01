@@ -40,7 +40,7 @@
 2. **查资源选规格**：
    - 先查设备资源列表（GPU 用 `GpuDevice`，CPU 用 `CpuDevice`），优先选 `inventory > 0` 的区域。
    - **单价口径**：资源接口返回的 `price` / `discount_price` 单位为**整数点/秒**，换算小时价为 `price × 3600 / 1,000,000`（折扣价仅在 `0 < discount_price < price` 时生效）。
-   - **原值提交**：显存/内存原值单位为 MiB，提交资源对象时保留后端原值与原始 `mark`。
+   - **展示换算与原值提交**：显存/内存原值单位为 MiB，向用户展示时换算为 **GB**（`Math.ceil(MiB / 1024)`），提交资源对象时保留后端原值与原始 `mark`。
 3. **三类存储挂载不可混用**：
    - **对象存储加速（JuiceFS）**：`storage_config`，须为已激活（`Activate`）对象存储，**禁止挂载到 `/` 或 `/root`**。
    - **共享存储**：`share_storage_config`，**禁止挂载到 `/` 或 `/root`**。
