@@ -11,7 +11,7 @@
 
 创建 API 密钥时选定模式，Token 与调用方式必须匹配：
 
-| 对比项 | 简易模式（Token） | RSA 加验签模式 |
+| 对比项 | 快速模式（默认） | RSA 加验签模式 |
 |---|---|---|
 | 请求头 | `token` + `timestamp` + `version` | 再加 `sign_str` |
 | 客户端私钥 | 不需要 | 必填（`SUANLI_RSA_PRIVATE_KEY`），用于签名 |
@@ -41,7 +41,7 @@
 | `sign_str` | RSA 模式是 | RSA-SHA256 签名的 Base64 |
 | `Content-Type` | POST 是 | 普通 JSON 为 `application/json`；加密接口为 `text/plain`（发送裸 Base64 密文） |
 
-默认基址：`https://openapi.suanli.cn`（可用 `SUANLI_BASE_URL` 覆盖）。
+默认基址：`https://openapi.suanli.cn`。
 
 ---
 

@@ -31,10 +31,9 @@ node <skill目录>/scripts/call.mjs [--encrypt] [--env-file <path>] [--timeout <
 - **路径规范**：自己执行时解析本 `SKILL.md` 所在真实目录；仅输出给用户参考的离线命令保留 `<skill目录>/scripts/call.mjs` 占位。不要通读脚本源码，也不要手写 curl 加签/加密。
 - **自动适配**：path 带或不带 `/api` 均自动规范；GET query 自动幂等编码中文/空格/`+`；环境变量缺失时依次从 `cwd/.env` 与 `<skill目录>/.env` 补齐。
 - **模式与变量**：
-  - `SUANLI_TOKEN`（必填）：简易模式仅需此项；与 RSA 模式 **不可混用**。
-  - `SUANLI_RSA_PRIVATE_KEY`（RSA 模式必填）：客户端私钥（PEM / Base64 PKCS#8 / 文件路径）；设置后自动 RSA-SHA256 加签。
-  - `SUANLI_PLATFORM_PUBLIC_KEY`（加密接口必填）：平台返回的公钥（**非用户上传公钥**）；路径含 `/encrypt/`（或传 `--encrypt`）自动分段加密并以 `Content-Type: text/plain` 发裸 Base64 再加签，**严禁用简易 Token 明文提交**。
-  - `SUANLI_BASE_URL`（可选）：默认 `https://openapi.suanli.cn`。
+  - `SUANLI_TOKEN`（必填）：控制台生成的 API Key；默认「快速模式」仅需此项，与 RSA 模式 **不可混用**。
+  - `SUANLI_RSA_PRIVATE_KEY`（RSA 模式必填）：客户端本地 RSA 私钥（PEM / Base64 PKCS#8 / 文件路径）；设置后自动 RSA-SHA256 加签。
+  - `SUANLI_PLATFORM_PUBLIC_KEY`（加密接口必填）：创建 RSA 密钥时平台返回的公钥（**非用户上传公钥**）；路径含 `/encrypt/`（或传 `--encrypt`）自动分段加密并以 `Content-Type: text/plain` 发裸 Base64 再加签，**严禁用快速模式 Token 明文提交**。
 
 ## 3. 失败模式与兜底（如果 X 失败 → Y）
 

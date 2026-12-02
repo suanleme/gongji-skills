@@ -24,7 +24,7 @@ cp .env.example .env
 
 API 密钥获取路径：共绩算力平台 → 右上角头像 → **API 密钥**（<https://console.suanli.cn/settings/key>）。
 
-- **普通接口**：推荐**简易模式**密钥，仅需填写 `SUANLI_TOKEN`。
+- **普通接口**：推荐默认的**快速模式**密钥，仅需填写 `SUANLI_TOKEN`（控制台生成的 API Key）。
 - **加密接口**（NAS S3 校验/创建/重试、对象存储校验/创建/更新、Job 任务队列推送）或 **RSA 加验签模式**：需填写 `SUANLI_TOKEN`、`SUANLI_RSA_PRIVATE_KEY`（加密接口另填平台返回的 `SUANLI_PLATFORM_PUBLIC_KEY`）。
 
 统一脚本 `scripts/call.mjs` 仅使用 Node.js 18+ 内置模块（含 `node:crypto`），**Windows / macOS / Linux 全模式零第三方依赖**，无需 `npm install` 或 `pip install`；优先读取当前环境变量，未设置时自动依次从当前目录与本 skill 目录的 `.env` 补齐。
