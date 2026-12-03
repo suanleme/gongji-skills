@@ -49,11 +49,28 @@ npx skills add . --list
 cp .env.example .env
 ```
 
-- 必填 `SUANLI_TOKEN`（平台右上角头像 → **API 密钥**，普通接口推荐简易模式）。
-- 使用 RSA 模式或调用加密接口（NAS S3 互传创建/重试/校验、对象存储创建/更新/校验、Job 任务队列推送）时，另填 `SUANLI_RSA_PRIVATE_KEY` 与 `SUANLI_PLATFORM_PUBLIC_KEY`（脚本内置 `node:crypto`，Windows / macOS / Linux 全模式零第三方依赖）。
+- 必填 `SUANLI_TOKEN`（平台右上角头像 → **API 密钥**，默认「快速模式」只需填此项）。
+- 使用「RSA 加验签模式」或调用加密接口（NAS S3 互传创建/重试/校验、对象存储创建/更新/校验、Job 任务队列推送）时，另填 `SUANLI_RSA_PRIVATE_KEY` 与 `SUANLI_PLATFORM_PUBLIC_KEY`（脚本内置 `node:crypto`，Windows / macOS / Linux 全模式零第三方依赖）。
 
-## 更新
+## 更新与版本迁移
+
+### 日常更新（已安装 v2 `suanli`）
 
 ```bash
 npx skills update
 ```
+
+### 从 v1（旧版 5 个 `suanli-*` 独立包）升级到 v2
+
+v2 将原 `suanli-deployment`、`suanli-job`、`suanli-metal`、`suanli-nas-storage`、`suanli-image-preheat` 合并为单一 `suanli` 包。由于包名变更，首次从 v1 升级请执行一次性「卸旧装新」：
+
+```bash
+# 1. 移除旧版 5 个独立 skill（全局安装过的用户请加 -g）
+npx skills remove suanli-deployment suanli-job suanli-metal suanli-nas-storage suanli-image-preheat -y
+
+# 2. 安装新版统一 skill（全局安装请加 -g）
+npx skills add suanleme/gongji-skills
+```
+
+- **自动迁移凭证**：v1 与 v2 的 `.env` 变量名一致；若旧目录因存有 `.env` 被 CLI 保护保留，新版 `suanli` 首次调用时会自动将旧 `suanli-*/.env` 中的有效密钥迁移至 `suanli/.env`，确认迁移完成后手动删除残留的 `suanli-*` 目录即可（避免新旧技能并存冲突）。
+- **历史版本归档**：如需查阅或安装历史 v1 归档版本，可指定标签安装：`npx skills add https://github.com/suanleme/gongji-skills/tree/v1.0.0`。

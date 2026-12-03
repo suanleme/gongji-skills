@@ -36,6 +36,11 @@ export SUANLI_TOKEN="<密钥>"
 node scripts/call.mjs GET /api/storage/nas/v1/summary
 ```
 
+## 更新与从 v1 迁移
+
+- **已安装 v2 日常更新**：`npx skills update`（全局加 `-g`）。
+- **从 v1（旧版 5 个 `suanli-*` 包）升级**：先执行 `npx skills remove suanli-deployment suanli-job suanli-metal suanli-nas-storage suanli-image-preheat -y`，再执行 `npx skills add suanleme/gongji-skills`（全局均加 `-g`）。若同级残留填过密钥的旧 `suanli-*/.env`，`scripts/call.mjs` 首次运行时会自动迁移凭证至 `suanli/.env`，迁移后手动删除残留的旧 `suanli-*` 目录即可。
+
 ## 目录说明
 
 - 入口规范与业务域路由：[SKILL.md](./SKILL.md)
