@@ -20,12 +20,6 @@ npx skills add suanleme/gongji-skills
 npx skills add suanleme/gongji-skills -g
 ```
 
-指定客户端安装：
-
-```bash
-npx skills add suanleme/gongji-skills -a claude-code cursor
-```
-
 ## 配置密钥
 
 首次对话缺凭证时，Agent 会**自动生成 `.env` 并把文件路径发给你**。前往控制台右上角头像 → **[API 密钥](https://console.suanli.cn/settings/key)** 获取后填入保存即可（勿将 `.env` 提交 Git）：
