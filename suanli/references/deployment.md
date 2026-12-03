@@ -62,7 +62,9 @@
      1. 调**节点列表**（`GET /api/deployment/task/points?task_id=...`，不传 `tenant_id`）：若列表为空说明尚在调度排队未分配节点；若有节点，提取 `point_id`、节点状态、`describe_dto.restart_count` 及 `containers[].reason / message / exit_code`。
      2. 调**节点事件**（`GET /api/deployment/task/pod_event?point_id=...`）：排查镜像拉取超时/失败（如直拉 `docker.io` 受阻、`ErrImagePull`、`ImagePullBackOff`）、存储挂载失败或健康检查未过。
      3. 从新版任务详情取 `services[].service_id`，调**节点日志**（`GET /api/deployment/task/point_log?task_id=...&point_id=...&service_id=...`）：排查启动命令报错、端口监听异常或容器进程崩溃退出。
-     4. 将事件与日志中的具体报错用人话汇总给用户并给出针对性修复建议（如换国内可达镜像源/先做镜像预热、修正启动命令或端口），再由用户决定修改配置、继续等待还是暂停/删除。
+     4. 将事件与日志中的具体报错用人话汇总给用户并给出针对性修复建议：
+        - **外网镜像拉取超时/连接失败**（如 `docker.io` / `registry-1.docker.io`、`ghcr.io`、`nvcr.io` 等报 `ErrImagePull` / `ImagePullBackOff` / `connection timed out`）：**禁止建议「先做镜像预热」**（集群侧预热同样无法拉通外网）；**必须建议用户先在本地把镜像上传推送到共绩算力平台的「镜像仓库」**（在控制台 **镜像仓库** 获取凭证，使用指南 <https://docs.suanli.cn/storage/image-registry/usage>，推送至 `harborpush.suanleme.cn/<仓库用户名>/<镜像名>:<版本号>`），**再使用平台镜像仓库地址（`harbor.suanleme.cn/<仓库用户名>/<镜像名>:<版本号>`）修改或重新发起任务**。
+        - **启动命令 / 端口 / 探针报错**：按日志具体错误建议修正启动命令、监听端口或健康检查配置；最后由用户决定修改配置、继续等待还是暂停/删除。
    - 删除单个节点后平台会自动重新拉起/分配新节点，执行前须向用户确认。
 
 ---
