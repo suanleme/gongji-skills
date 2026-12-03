@@ -8,14 +8,21 @@
 
 ## 安装
 
+安装到当前项目：
+
 ```bash
-# 安装到当前项目
 npx skills add suanleme/gongji-skills
+```
 
-# 全局安装（跨项目可用）
+全局安装（跨项目可用）：
+
+```bash
 npx skills add suanleme/gongji-skills -g
+```
 
-# 指定客户端安装
+指定客户端安装：
+
+```bash
 npx skills add suanleme/gongji-skills -a claude-code cursor
 ```
 
